@@ -1,5 +1,5 @@
 // Versão mostrada na plaquinha do fogão e nos créditos. Mudança pequena: 1.0 -> 1.1. Mudança grande: 1.x -> 2.0.
-export const BUILD = '1.3';
+export const BUILD = '1.4';
 // Unidade do mundo = 10 cm. Y para cima. Jogador olha para -Z.
 export const BURNER = { x: 0, z: 0 };
 export const PAN_REST_Y = 0.55;          // altura do fundo interno da frigideira apoiada na grade

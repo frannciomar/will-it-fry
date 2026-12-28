@@ -287,7 +287,10 @@ export function createKitchen(ctx) {
   for (const s of [-1, 1]) R.add(RB(0.05, fh - 0.3, 0.05, 0.02), ledM, fx + s * 1.84, fcy, F.back + 0.06); R.add(RB(3.1, 0.05, 0.12, 0.02), ledM, fx, F.top - 0.05, -0.3);
   R.add(RB(0.09, fh + 0.2, 0.1, 0.03), M.rubber, F.x0, fcy, F.front + 0.02); R.add(RB(0.09, fh + 0.2, 0.1, 0.03), M.rubber, F.x1, fcy, F.front + 0.02); for (const y of [F.top, F.bot]) R.add(RB(fw + 0.1, 0.09, 0.1, 0.03), M.rubber, fx, y, F.front + 0.02);
   for (let i = 0; i < 9; i++) R.add(RB(3.5, 0.07, 0.05, 0.02), M.rubber, fx, F.bot - 0.75 - i * 0.16, F.front + 0.02);
+  // tampa com o nome do jogo, fechando a janela das engrenagens
+  R.add(RB(4.0, 0.9, 0.04, 0.015), M.cool, fx, F.top + 0.525, F.front - 0.012);
   R.build(fridgeG);
+  mesh(new THREE.PlaneGeometry(3.6, 0.7), Std({ map: canvasTex(1080, 210, (g, w, h) => { g.fillStyle = '#c0954a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3c2a0c'; g.lineWidth = 7; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = '#2c1e08'; for (const x of [50, w - 50]) { g.beginPath(); g.arc(x, h / 2, 13, 0, Math.PI * 2); g.fill(); } g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 120px Georgia, serif'; g.fillText('WILL IT FRY?', w / 2, h / 2 + 6); }), metalness: 0.85, roughness: 0.36 }), fridgeG, fx, F.top + 0.525, F.front + 0.011);
   mesh(new THREE.PlaneGeometry(1.36, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(420, 152, (c, w, h) => { c.fillStyle = '#07090b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2b3034'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#5fd8ff'; c.shadowColor = '#2ab4ff'; c.shadowBlur = 20; c.font = '700 92px "Courier New", monospace'; c.textAlign = 'center'; c.fillText('3°C ❄', w / 2, 106); }) }), fridgeG, fx, F.top + 1.32, F.front + 0.022);
   // porta (dobradiça à direita)
   const door = new THREE.Group(); door.position.set(F.x1 + 0.2, 0, F.front + 0.08); fridgeG.add(door);
