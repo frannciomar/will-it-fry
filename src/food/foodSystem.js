@@ -243,6 +243,22 @@ export function createFoodSystem(ctx){
   // ângulo do eixo Y local contra a vertical em torno de axis, dobrado para o plano mais próximo
   function tiltAbout(b, axis){ _a.set(0,1,0).applyQuaternion(b.q); const s = _b.crossVectors(_y, _a).dot(axis); let t = Math.atan2(s, _a.y); if (t > PI/2) t -= PI; else if (t < -PI/2) t += PI; return t; }
 
+  // colher de pau: empurra e rola o que a concha encontra no fundo da frigideira
+  function stir(tip, vx, vz, dt){
+    let hit = false; const k = 1 - Math.exp(-18 * dt), sp = Math.hypot(vx, vz);
+    for (const it of items) {
+      if (it.held || !it.inPan) continue; const b = it.body; let best = 9, dx = 0, dz = 0;
+      for (let i = 0; i < b.n; i++) { const x = b.p.x + b.wr[i*3] - tip.x, z = b.p.z + b.wr[i*3+2] - tip.z, d = Math.hypot(x, z) - b.loc[i*4+3] * b.scale; if (d < best) { best = d; dx = x; dz = z; } }
+      if (best > 0.24) continue; hit = true; const L = Math.hypot(dx, dz) || 1;
+      b.v.x += (vx * 0.85 + dx / L * 1.2 - b.v.x) * k; b.v.z += (vz * 0.85 + dz / L * 1.2 - b.v.z) * k;
+      b.w.x += (vz * 1.5 - b.w.x) * k * 0.6; b.w.z += (-vx * 1.5 - b.w.z) * k * 0.6;                        // rola no sentido do movimento
+      if (sp > 2.5 && b.panT < 0.05) b.v.y = Math.max(b.v.y, Math.min(1.6, sp * 0.4));                      // mexida forte dá um pulinho e pode virar
+      // perto da parede a colher não empurra para fora: a comida escorre pela borda em vez de pular
+      const pan = world.P.pan; if (pan) { const ox = b.p.x - world.P.p.x, oz = b.p.z - world.P.p.z, d = Math.hypot(ox, oz); if (d > pan.radius * 0.45) { const nx = ox / d, nz = oz / d, out = b.v.x * nx + b.v.z * nz; if (out > 0) { b.v.x -= nx * out; b.v.z -= nz * out; } if (d > pan.radius * 0.65) { b.v.x -= nx * 1.2; b.v.z -= nz * 1.2; } } }
+      b.still = 0; it.stuck = 0;
+    }
+    return hit;
+  }
   function pre(b, h){ // a cada subpasso da física: assistência discreta no voo
     const it = b.item, a = it.air;
     if (it.settle > 0) { // logo após pegar: assenta no lado certo em vez de capotar de novo
@@ -444,5 +460,5 @@ export function createFoodSystem(ctx){
     scene.add(g); g.userData.dispose = () => { scene.remove(g); g.children.forEach(m => m.material.dispose()); geo.dispose(); t.dispose(); }; return g;
   }
 
-  return { items, models, warmModels, createPreview, freeSpot, spawn, cut, canCut, maxPieces, plan(it, spot){ plans.set(it, spot); }, update, toss, pick, grab, dragTo, release, remove, clear, coverWithLid(v){ lid = !!v; }, world, group: root };
+  return { items, models, warmModels, createPreview, freeSpot, spawn, cut, canCut, maxPieces, plan(it, spot){ plans.set(it, spot); }, update, toss, stir, pick, grab, dragTo, release, remove, clear, coverWithLid(v){ lid = !!v; }, world, group: root };
 }

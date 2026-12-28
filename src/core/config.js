@@ -1,5 +1,5 @@
 // Versão mostrada na plaquinha do fogão e nos créditos. Mudança pequena: 1.0 -> 1.1. Mudança grande: 1.x -> 2.0.
-export const BUILD = '1.0';
+export const BUILD = '1.3';
 // Unidade do mundo = 10 cm. Y para cima. Jogador olha para -Z.
 export const BURNER = { x: 0, z: 0 };
 export const PAN_REST_Y = 0.55;          // altura do fundo interno da frigideira apoiada na grade
@@ -13,6 +13,8 @@ export const ANCHORS = {
   oil:    { x:  1.45, y: 0.0,  z: -2.55 },
   water:  { x:  2.25, y: 0.0,  z: -1.85 },
   lid:    { x:  0.15, y: 0.05, z: -2.75 },
+  ext:    { x:  2.42, y: 0.0,  z: -3.2 },     // mini extintor no canto de trás, à direita
+  spoon:  { x:  2.3,  y: 2.22, z: -2.62 },    // colher de pau pendurada na prateleira, acima do extintor (concha para baixo)
   pantry: { x:  8.0,  y: 0.0,  z: -1.0 },  // prateleiras DENTRO da geladeira (rolam na vertical)
   book:   { x: -1.6,  y: 2.6,  z: -3.6 },  // livro de receitas = menu (opções, conquistas, frigideiras)
   ticket: { x:  0.9,  y: 2.8,  z: -3.6 },  // comanda = desafio atual

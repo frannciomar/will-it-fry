@@ -137,8 +137,8 @@ export function createRules(app) {
   events.on('chem:splatter', ({ power = 0 }) => { if (power > 0.15) app.orders.event('splash'); });
   events.on('chem:fire', () => { if (r.clock - lastFire > 6) { lastFire = r.clock; app.ui.float(t('fire'), app.panPos(1.8), 'bad'); } });
   events.on('chem:smoking', () => { if (r.clock - wasSmoking > 14) { wasSmoking = r.clock; app.ui.float(t('smoking'), app.panPos(1.2)); } });
-  events.on('chem:fireOut', ({ bySmother }) => {
-    if (!bySmother && app.state.flame > 0.05) return;         // só conta se o jogador apagou
+  events.on('chem:fireOut', ({ bySmother, ext }) => {
+    if (!bySmother && !ext && app.state.flame > 0.05) return;         // só conta se o jogador apagou
     S.firesOut++; check('firesOut'); r.add(40 * r.mult(), app.panPos(1.4), t('fireout'), 'good');
     if (bySmother) app.orders.event('fireout'); save.touch();
   });

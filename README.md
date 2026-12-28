@@ -1,6 +1,6 @@
 # WILL IT FRY?
 
-Jogo de fritar (quase) qualquer coisa, em primeira pessoa, para celular e navegador. PT · EN · ES. **BETA · build 1.0**
+Jogo de fritar (quase) qualquer coisa, em primeira pessoa, para celular e navegador. PT · EN · ES. **BETA · build 1.3**
 
 **Jogar:** https://frannciomar.github.io/will-it-fry/
 

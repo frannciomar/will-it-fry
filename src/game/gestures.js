@@ -12,7 +12,7 @@ const HOVER = 0.85;            // a coisa segurada flutua acima do ponto do dedo
 export function createGestures(app, canvas) {
   const { camera } = app.ctx, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const ptrs = new Map(), a = V(), b = V(), c = V(), local = V(), hits = [];
-  const G = { enabled: false, get busy() { return ptrs.size > 0; }, scrubbing: 0, scraping: 0, pouring: null };
+  const G = { enabled: false, get busy() { return ptrs.size > 0; }, scrubbing: 0, scraping: 0, extinguishing: 0, pouring: null };
   let W = 1, H = 1, rect = { left: 0, top: 0 }, scrollV = 0, lastTap = 0;
 
   const aim = (x, y) => { ndc.set(x / W * 2 - 1, 1 - y / H * 2); ray.setFromCamera(ndc, camera); };
@@ -26,13 +26,13 @@ export function createGestures(app, canvas) {
 
   // ---- objetos móveis: voltam sozinhos ao lugar ----
   const movers = {}, box = new THREE.Box3();
-  for (const k of ['oil', 'water', 'lid', 'sponge', 'soap', 'spatula']) {
+  for (const k of ['oil', 'water', 'lid', 'sponge', 'soap', 'spatula', 'ext', 'spoon']) {
     const o = app.kitchen.objects[k]; if (!o) continue;
     const home = (o.userData.home || o.position).clone();
     o.updateWorldMatrix(true, true);
     let top = -1e9; o.traverseVisible(q => { if (q.isMesh && !q.userData.interact) top = Math.max(top, box.setFromObject(q, true).max.y); });
     const h = clamp(top - o.getWorldPosition(a).y || 1, 0.3, 2.2);
-    movers[k] = { o, home, h, r: { oil: 0.42, water: 0.38, soap: 0.38, sponge: 0.55, lid: 0, spatula: 0 }[k], held: false, tilt: 0, pouring: false, rot: o.rotation.clone() };
+    movers[k] = { o, home, h, r: { oil: 0.42, water: 0.38, soap: 0.38, sponge: 0.55, lid: 0, spatula: 0, ext: 0.4, spoon: 0 }[k], held: false, tilt: 0, pouring: false, rot: o.rotation.clone() };
   }
   // Altura livre: quão alto o fundo de algo com raio r precisa passar em (x,z) para não atravessar nada.
   const soft = (d, m) => clamp(1 - d / m, 0, 1);
@@ -184,6 +184,60 @@ export function createGestures(app, canvas) {
     if (off < 0.05) seat.on = true;                               // assentou: anda junto, sem atraso
     if (seat.on) place(m, x, y, z, 1e4, dt); else place(m, x, y + Math.min(0.5, flat * 2), z, 26, dt);
     tq.setFromAxisAngle(c.set(-seat.dz, 0, seat.dx), seat.ang); m.o.quaternion.copy(g.quaternion).multiply(tq);
+  };
+
+  // ---- extintor: arraste até o fogo, ou só toque que ele vai sozinho ----
+  const EXT_UP = 1.45, EXT_MID = 0.75, nz = V(), aim2 = V(), lean = V(); let autoExt = 0;
+  // leva o extintor até (x,z), vira o bico para a frigideira e solta o pó
+  const useExt = (x, z, spraying, dt) => {
+    const m = movers.ext, P = app.motion.pos;
+    x = clamp(x, -1.75, 1.9);                                   // não sai pela lateral da tela do celular
+    // o bico (-x local) encara a frigideira e o cilindro tomba para ela, girando pelo meio do corpo
+    const o = m.o, yaw = Math.atan2(P.z - o.position.z, o.position.x - P.x); m.tilt += ((spraying ? 0.72 : 0.12) - m.tilt) * damp(11, dt); o.rotation.set(0, yaw, m.tilt);
+    lean.set(0, EXT_MID, 0).applyQuaternion(o.quaternion);
+    place(m, x - lean.x, Math.max(panY() + EXT_UP, app.clear(x, z, 0.45, 'ext') + 0.9) - lean.y, Math.max(z, wallZ(x, 0.45)) - lean.z, 16, dt);
+    if (!spraying) return;
+    m.o.updateWorldMatrix(true, false); nz.copy(m.o.userData.nozzle).applyMatrix4(m.o.matrixWorld); aim2.set(P.x, P.y + 0.15, P.z); app.extinguish(nz, aim2, dt); G.extinguishing = 1;
+  };
+  const extinguisher = p => {
+    const m = movers.ext; m.held = true; autoExt = 0; app.play('pickup', { gain: 0.6 });
+    return {
+      type: 'ext',
+      tick(dt) {
+        if (p.tap || !panHere()) return;
+        onPlane(p, panY() + 0.4, b); const P = app.motion.pos, burning = app.chem.fire > 0.02, near = inPan(b, 1.5);
+        // o extintor fica sempre ao lado da boca, nunca dentro do fogo
+        let dx = b.x - P.x, dz = b.z - P.z; const d = Math.hypot(dx, dz), min = app.pan.radius + 0.45; if (d < min) { if (d < 0.05) { dx = 1; dz = 0; } else { dx /= d; dz /= d; } b.x = P.x + dx * min; b.z = P.z + dz * min; }
+        useExt(b.x, b.z, near || burning && d < app.pan.radius + 2.6, dt);
+      },
+      end(cancel) { m.held = false; if (cancel || !p.tap) return; if (app.chem.fire > 0.02 && panHere()) { autoExt = 4; m.held = true; } else app.ui.toast({ title: t('t_ext'), time: 2.2 }); }
+    };
+  };
+
+  // ---- colher de pau: mexe o que está na frigideira ----
+  const sdir = V(), UPY = new THREE.Vector3(0, 1, 0), sq = new THREE.Quaternion(), tip = V();
+  const spoon = p => {
+    const m = movers.spoon; let px = null, pz = 0, knockT = 0; m.held = true; app.play('pickup', { gain: 0.5 });
+    return {
+      type: 'spoon',
+      tick(dt) {
+        if (p.tap || !panHere()) return; knockT -= dt;
+        onPlane(p, panY() + 0.12, b); const over = inPan(b, 0.15) && !app.state.lidOn;
+        if (!over) { px = null; m.o.quaternion.slerp(sq.setFromAxisAngle(sdir.set(1, 0, 0), 0.9), damp(12, dt)); place(m, b.x, app.clear(b.x, b.z, 0.3, 'spoon') + 0.35, b.z, 26, dt); return; }
+        local.copy(b); app.pan.group.worldToLocal(local); const q = app.pan.clampInside(local.x, local.z, 0.24), qx = q.x, qz = q.z;
+        // cabo sempre para o lado de quem joga, apoiando acima da borda
+        let front = 0.3; while (front < 3 && app.pan.contains(qx, qz + front)) front += 0.08;
+        const th = clamp(Math.atan2(app.pan.wallHeight + 0.3, front), 0.55, 1.2); sdir.set(-0.22, Math.sin(th), Math.cos(th)).normalize();
+        m.o.quaternion.slerp(sq.setFromUnitVectors(UPY, sdir), damp(16, dt));
+        a.set(qx, app.pan.floorAt(qx, qz) + 0.05, qz); app.pan.group.localToWorld(a); tip.copy(a); place(m, tip.x, tip.y, tip.z, 30, dt);
+        if (px !== null) {
+          const vx = clamp((tip.x - px) / Math.max(dt, 1e-3), -3.5, 3.5), vz = clamp((tip.z - pz) / Math.max(dt, 1e-3), -3.5, 3.5), sp = Math.hypot(vx, vz);
+          if (sp > 0.4 && app.food.stir(tip, vx, vz, dt)) { if (knockT <= 0) { knockT = 0.2; app.play('tick', { gain: 0.35, rate: 0.55 }); if (app.chem.temp > 130) app.play('sizzle', { gain: 0.25 }); app.buzz(6); } }
+        }
+        px = tip.x; pz = tip.z;
+      },
+      end() { m.held = false; if (p.tap) app.ui.toast({ title: t('t_spoon'), time: 2.2 }); }
+    };
   };
 
   // ---- comida ----
@@ -360,6 +414,8 @@ export function createGestures(app, canvas) {
       case 'oil': case 'water': case 'soap': return movers[f.kind] && !movers[f.kind].held ? bottle(f.kind) : null;
       case 'lid': return movers.lid && !movers.lid.held ? lid : null;
       case 'sponge': return scrub;
+      case 'spoon': return movers.spoon && !movers.spoon.held ? spoon : null;
+      case 'ext': return movers.ext && !taken('ext') ? extinguisher : null;
       case 'spatula': return movers.spatula && !movers.spatula.held ? scrape : null;
       case 'grinder': return look(() => app.toggleGrinder());
       case 'faucet': return look(() => app.setFaucet(!app.state.faucet));
@@ -425,17 +481,22 @@ export function createGestures(app, canvas) {
   });
   addEventListener('keyup', e => { if (e.code !== 'Space' || !charge) return; const w = clamp(0.35 + (performance.now() - charge) / 900, 0.35, 1); charge = 0; if (G.enabled && at('stove')) app.toss(w, 0); });
 
-  G.cancelAll = () => { board.cancel(); for (const [id, p] of [...ptrs]) { ptrs.delete(id); p.g.end?.(true); } };
+  G.cancelAll = () => { if (autoExt) { autoExt = 0; movers.ext.held = false; } board.cancel(); for (const [id, p] of [...ptrs]) { ptrs.delete(id); p.g.end?.(true); } };
   G.update = dt => {
     G.pouring = null; G.scrubbing = Math.max(0, G.scrubbing - dt * 3.5); G.scraping = Math.max(0, G.scraping - dt * 5);
-    const now = performance.now(); board.update(dt);
+    const now = performance.now(); board.update(dt); G.extinguishing = 0;
+    if (autoExt > 0) {                                             // toque: voa até a boca e só volta com o fogo apagado
+      autoExt -= dt; if (app.chem.fire <= 0.02) autoExt = Math.min(autoExt, 0.45);
+      if (autoExt <= 0 || !panHere()) { autoExt = 0; movers.ext.held = false; } else useExt(app.motion.pos.x + app.pan.radius + 0.45, app.motion.pos.z + 0.55, true, dt);
+    }
     for (const p of ptrs.values()) { if (now - p.hist[p.hi].t > 55) p.vx = p.vy = 0; p.g.tick?.(dt); }
     if (Math.abs(scrollV) > 0.02) { app.kitchen.scrollPantry(scrollV * dt); scrollV *= Math.exp(-3.5 * dt); }
     for (const k in movers) {
       const m = movers[k]; if (m.held) continue;
       m.tilt -= m.tilt * damp(10, dt);
       if (k === 'lid' && app.state.lidOn) lidSeat(m, dt);
-      else { if (k === 'lid') seat.on = false; const d = Math.hypot(m.o.position.x - m.home.x, m.o.position.z - m.home.z); a.copy(m.home); a.y += Math.min(1.8, d * 2.6); m.o.position.lerp(a, damp(9, dt));   // volta por cima e só desce perto do lugar
+      else { if (k === 'lid') seat.on = false; const d = Math.hypot(m.o.position.x - m.home.x, m.o.position.z - m.home.z); a.copy(m.home); if (k === 'spoon') a.z += Math.min(0.9, Math.abs(m.o.position.x - m.home.x) + Math.abs(m.o.position.y - m.home.y) * 0.5); else a.y += Math.min(1.8, d * 2.6);   // a colher volta pela frente, sem atravessar a prateleira
+        m.o.position.lerp(a, damp(9, dt));   // volta por cima e só desce perto do lugar
         m.o.rotation.set(m.rot.x, m.rot.y, m.rot.z + m.tilt); }
     }
   };

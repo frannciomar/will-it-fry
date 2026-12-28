@@ -119,12 +119,11 @@ export function createKitchen(ctx) {
   S.add(lathe([[0, 0.03], [0.4, 0.03], [0.75, 0.3], [0.82, 0.5], [0.78, 0.5], [0.7, 0.32], [0.38, 0.09], [0, 0.08]], 40), M.cream, -4.55, 0, -2.96, 0, 0, 0, 0.84);
   [[-4.1, 0.38, -0.29, 'lemon'], [-3.83, 0.38, -0.755, 'tomato'], [-4.37, 0.38, -0.755, 'tomato'], [-4.1, 0.79, -0.6, 'lemon']].forEach(([x, y, z, m]) => S.add(new THREE.SphereGeometry(0.21, 24, 16), M[m], -4.55 + (x + 4.1) * 0.84, y * 0.84, -2.96 + (z + 0.6) * 0.84, 0, 0, 0.15, m === 'lemon' ? [1.1, 0.92, 0.92] : [1, 0.88, 1]));
   S.add(lathe([[0, 0], [0.24, 0], [0.25, 0.1], [0.16, 0.5], [0.2, 0.85], [0.13, 0.98], [0.2, 1.15], [0.12, 1.32], [0, 1.36]], 28), M.dark, -3.2, 0, -2.72); S.add(lathe([[0, 0], [0.24, 0], [0.25, 0.1], [0.16, 0.45], [0.2, 0.75], [0.13, 0.86], [0.19, 1.0], [0.1, 1.15], [0, 1.18]], 28), M.wood, -3.5, 0, -3.3);
-  S.add(lathe([[0, 0.02], [0.36, 0.02], [0.4, 0.08], [0.4, 0.95], [0.36, 0.95], [0.35, 0.1], [0, 0.1]], 32), M.blue, 2.42, 0, -3.27); for (let i = 0; i < 4; i++) S.add(loft([{ z: 0, y: 0, w: 0.045, h: 0.045 }, { z: 1.25, y: 0, w: 0.04, h: 0.04 }, { z: 1.45, y: 0, w: 0.15, h: 0.05 }, { z: 1.72, y: 0, w: 0.11, h: 0.035 }], 12, 4), i % 2 ? M.wood : M.dark, 2.42 + (i - 1.5) * 0.07, 0.2, -3.32 + (i % 2) * 0.1, -PI / 2 + (i % 2 ? 0.05 : -0.05), (i - 1.5) * 0.12, 0);
   blob(stoveG, -4.55, 0, -2.96, 1.6); blob(stoveG, 2.42, 0, -3.27, 1.1); blob(stoveG, -3.2, 0, -2.72, 0.8); blob(stoveG, -3.5, 0, -3.3, 0.8);
   S.build(stoveG);
   blob(stoveG, 0, 0.152, 0, 2.85).material = blobM.clone();
-  // plaqueta gravada
-  mesh(new THREE.PlaneGeometry(1.15, 0.34), Std({ map: canvasTex(690, 204, (g, w, h) => { g.scale(1.5, 1.5); w /= 1.5; h /= 1.5; g.fillStyle = '#c0954a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3c2a0c'; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = '#2c1e08'; g.textAlign = 'center'; g.font = '900 52px Georgia, serif'; g.fillText('WILL IT FRY?', w / 2, 64); g.font = '800 40px Helvetica, Arial, sans-serif'; g.fillText('BUILD ' + BUILD, w / 2, 112); }), metalness: 0.85, roughness: 0.36 }), stoveG, 1.85, 0.108, 2.66, -PI / 2);
+  // plaqueta gravada: nome do jogo, autor e build
+  mesh(new THREE.PlaneGeometry(1.18, 0.52), Std({ map: canvasTex(768, 336, (g, w, h) => { g.scale(1.5, 1.5); w /= 1.5; h /= 1.5; g.fillStyle = '#c0954a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3c2a0c'; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = '#2c1e08'; g.textAlign = 'center'; g.font = '900 58px Georgia, serif'; g.fillText('WILL IT FRY?', w / 2, 80); g.font = 'italic 700 38px Georgia, serif'; g.fillText('by Franciomar Silva', w / 2, 134); g.font = '800 38px Helvetica, Arial, sans-serif'; g.fillText('BUILD ' + BUILD, w / 2, 188); }), metalness: 0.85, roughness: 0.36 }), stoveG, 1.83, 0.108, 2.56, -PI / 2);
   // folhas da erva na prateleira
   const leafG = new THREE.SphereGeometry(0.13, 8, 6).scale(1, 0.22, 0.62), herb = (parent, x, y, z, n, r) => { const im = new THREE.InstancedMesh(leafG, M.leaf, n), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < n; i++) { const a = i * 2.4, k = Math.sqrt(i / n); o.position.set(x + Math.cos(a) * r * k, y + (1 - k * k) * r * 1.1 + Math.random() * 0.1, z + Math.sin(a) * r * k); o.rotation.set(Math.random() * 0.8 - 0.4, -a, Math.random() * 0.9 - 0.5); o.scale.setScalar(0.8 + Math.random() * 0.7); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHSL(0.26 + Math.random() * 0.05, 0.5, 0.42 + Math.random() * 0.3)); } im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; parent.add(im); };
   herb(stoveG, 0.75, 4.95, WALL + 0.55, low ? 22 : 40, 0.33);
@@ -157,6 +156,33 @@ export function createKitchen(ctx) {
     hitbox(g, 'oil', 1.05, 1.7, 1.05, 0, 0.8, 0); follow.push([g, blob(stoveG, A.oil.x, 0, A.oil.z, 1.15), 1.15]); }
   // copo d'água
   { const g = movable('water', stoveG); gMesh(lathe([[0, 0.02], [0.27, 0.02], [0.29, 0.06], [0.36, 0.95], [0.335, 0.95], [0.27, 0.1], [0, 0.09]], 40), G.clear, g).renderOrder = 3; gMesh(lathe([[0, 0.1], [0.262, 0.1], [0.318, 0.72], [0.3, 0.735], [0, 0.73]], 40), G.water, g).renderOrder = 2; hitbox(g, 'water', 1.0, 1.25, 1.0, 0, 0.55, 0); follow.push([g, blob(stoveG, A.water.x, 0, A.water.z, 0.95), 0.95]); }
+  // mini extintor de incêndio: cilindro vermelho, válvula de latão, manômetro, gatilho e mangueira virada para a frigideira (-x)
+  const alarmM = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf33').multiplyScalar(2.2), transparent: true, opacity: 0, depthWrite: false });
+  const alarmRing = mesh(new THREE.RingGeometry(0.46, 0.6, 40).rotateX(-PI / 2), alarmM, stoveG, A.ext.x, A.ext.y + 0.03, A.ext.z); alarmRing.visible = false; alarmRing.renderOrder = 2;
+  let alarm = 0;
+  { const g = movable('ext', stoveG), b = createBatch(), red = Phy({ color: '#c4150c', roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.08 });
+    b.add(lathe([[0, 0.03], [0.24, 0.03], [0.27, 0.0], [0.3, 0.03], [0.31, 0.1], [0.31, 0.92], [0.28, 1.04], [0.2, 1.12], [0.1, 1.16], [0, 1.16]], 40), red);
+    b.add(lathe([[0.311, 0.07], [0.318, 0.08], [0.318, 0.13], [0.311, 0.14]], 40), M.black);
+    b.add(Cyl(0.1, 0.11, 0.1, 24), M.brass, 0, 1.19); b.add(RB(0.17, 0.16, 0.15, 0.03), M.black, 0, 1.3, 0);
+    b.add(RB(0.44, 0.045, 0.09, 0.02), M.black, 0.16, 1.45, 0, 0, 0, 0.12); b.add(RB(0.36, 0.04, 0.08, 0.018), red, 0.14, 1.36, 0, 0, 0, -0.06);
+    b.add(new THREE.TorusGeometry(0.05, 0.012, 8, 20), M.chrome, -0.02, 1.41, 0.09);
+    b.add(Cyl(0.075, 0.075, 0.05, 24), M.chrome, 0, 1.28, 0.1, PI / 2); b.add(new THREE.CircleGeometry(0.058, 24), M.white, 0, 1.28, 0.127); b.add(RB(0.012, 0.05, 0.004, 0.002), M.tomato, 0.012, 1.295, 0.131, 0, 0, -0.6);
+    b.add(Cyl(0.04, 0.04, 0.2, 14), M.chrome, -0.17, 1.3, 0, 0, 0, PI / 2); b.add(Cyl(0.095, 0.042, 0.26, 20), M.black, -0.39, 1.3, 0, 0, 0, PI / 2); b.add(new THREE.CircleGeometry(0.07, 20), M.rubber, -0.522, 1.3, 0, 0, -PI / 2);   // bico apontado para a frigideira (-x)
+    b.build(g);
+    mesh(new THREE.CylinderGeometry(0.315, 0.315, 0.56, 32, 1, true, -1.05, 2.1), Std({ map: canvasTex(384, 320, (c, w, h) => {
+      c.fillStyle = '#f7f1e4'; c.fillRect(0, 0, w, h); c.fillStyle = '#c4150c'; c.fillRect(0, 0, w, 84); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 44px Arial, sans-serif'; c.fillText('EXTINTOR', w / 2, 58);
+      c.fillStyle = '#ff8a1e'; c.beginPath(); c.moveTo(w / 2, 106); c.bezierCurveTo(w / 2 + 70, 170, w / 2 + 40, 232, w / 2, 232); c.bezierCurveTo(w / 2 - 50, 232, w / 2 - 66, 180, w / 2 - 22, 148); c.bezierCurveTo(w / 2 - 14, 180, w / 2 + 14, 160, w / 2, 106); c.fill();
+      c.fillStyle = '#1c1c1c'; c.font = '900 52px Arial, sans-serif'; c.fillText('ABC', w / 2, 292);
+    }), roughness: 0.55 }), g, 0, 0.55, 0);
+    g.userData.nozzle = new THREE.Vector3(-0.54, 1.3, 0);
+    shadow(g); hitbox(g, 'ext', 1.15, 1.8, 1.0, -0.05, 0.85, 0); follow.push([g, blob(stoveG, A.ext.x, A.ext.y, A.ext.z, 0.95), 0.95]); }
+
+  // colher de pau pendurada pelo cordão num gancho da prateleira: a concha é a origem do grupo, o cabo sobe em +y
+  { const h = createBatch(); h.add(Cyl(0.022, 0.022, 0.2, 10), M.brass, A.spoon.x, 4.27, A.spoon.z - 0.03); h.add(new THREE.TorusGeometry(0.06, 0.018, 8, 16, PI * 1.4), M.brass, A.spoon.x, 4.14, A.spoon.z - 0.03, 0, PI / 2, -PI * 0.9); h.build(stoveG);
+    const g = movable('spoon', stoveG), b = createBatch(), wd = Std({ color: '#d9a066', roughness: 0.6, normalMap: wT.normalMap });
+    b.add(new THREE.SphereGeometry(1, 24, 16).scale(0.2, 0.29, 0.075), wd, 0, 0.24, 0); b.add(Cyl(0.075, 0.055, 1.4, 14), wd, 0, 1.17, 0); b.add(new THREE.SphereGeometry(0.076, 14, 10), wd, 0, 1.87, 0); b.add(new THREE.TorusGeometry(0.07, 0.012, 6, 20), M.cork, 0, 1.96, 0); b.build(g);
+    shadow(g); hitbox(g, 'spoon', 0.9, 2.1, 0.7, 0, 1.0, 0); }
+
   // tampa de vidro: encostada na parede em repouso; ao ser puxada, deita e fica do tamanho da frigideira
   const lidPivot = new THREE.Group();
   // A tampa é moldada pelo contorno da frigideira em uso: aba interna encaixa dentro da borda, aro apoia sobre ela.
@@ -307,6 +333,7 @@ export function createKitchen(ctx) {
   const kitchen = {
     group: root, objects, pickables, worldBatches: [S, K, R], fridgeDims: F, get rows() { return rows; }, flameLight: flame.light, faucetOut, disposer, prep, lidDome: dome, lidExt(x, z) { let m = 0; for (let i = 0; i < 48; i++) { const a = i / 48 * PI * 2, r = lidPan ? lidPan.contour(a) + lidPan.lip : 1.6; m = Math.max(m, r * (Math.sin(a) * x + Math.cos(a) * z)); } return m; },
     setFlame(v) { levelT = Math.min(1, Math.max(0, v || 0)); },
+    setAlarm(v) { alarm = v || 0; },                             // fogo: um anel pisca embaixo do extintor
     setPantry, setTicket,
     scrollPantry(dy) { scrollT = Math.min(scrollMax + 0.6, Math.max(-0.6, scrollT + dy)); idle = 0; },
     get pantryScroll() { return { value: scroll, max: scrollMax }; }, get liftSpeed() { return fridgeG.visible ? Math.abs(vel) : 0; },
@@ -327,6 +354,7 @@ export function createKitchen(ctx) {
       // tampa: em repouso, menor e encostada na parede; em uso, deitada em tamanho real
       const lid = objects.lid, ld = lid.position.distanceTo(lid.userData.home), t = smooth(0.15, 1.7, ld), sc2 = 0.6 + 0.4 * t, an = 1.13 * (1 - t); if (ctx.activePan && ctx.activePan !== lidPan) shapeLid(ctx.activePan); lidPivot.scale.setScalar(sc2); lidPivot.rotation.x = an; lidPivot.position.set(0, Math.sin(an) * lidExt * sc2, -0.5 * (1 - t));
       for (const [o, b, s, dz = 0] of follow) { const h = o.position.y - o.userData.home.y, f = Math.max(0, 1 - Math.abs(h) / 1.6); b.position.x = o.position.x; b.position.z = o.position.z + dz; b.scale.setScalar(s * (1 + Math.max(0, h) * 0.4)); b.visible = f > 0.05 && Math.hypot(o.position.x - o.userData.home.x, o.position.z - o.userData.home.z) < 1.3; }
+      { const on = alarm > 0.05 && objects.ext.position.distanceTo(objects.ext.userData.home) < 0.3, k = 0.5 + 0.5 * Math.sin(time * 9); alarmRing.visible = on; if (on) { alarmM.opacity = 0.35 + 0.6 * k; alarmRing.scale.setScalar(0.94 + 0.16 * k); } }
       // comanda balança
       ticketSwing *= Math.exp(-dt * 1.7); ticketPivot.rotation.x = -0.1 + Math.sin(time * 9) * 0.28 * ticketSwing + Math.sin(time * 1.1) * 0.012; ticketPivot.rotation.z = Math.sin(time * 6.1) * 0.05 * ticketSwing;
       wU.uT.value = time % 500;

@@ -216,6 +216,13 @@ async function boot() {
     else { tmp.copy(to); app.pan.group.worldToLocal(tmp); app.wash.soap(tmp.x, tmp.z, 0.9 * dt, app.pan.radius); }
   };
   app.stopPour = kind => app.liquids.pour(kind, tmp, tmp, false);
+  // pó do extintor: um jato do bico até a frigideira e uma nuvem onde ele bate
+  let puffT = 0, cloudT = 0; const jet = { count: 3, dir: { x: 0, y: 0, z: 0 }, up: 0, speed: 0.45, radius: 0.05 };
+  app.extinguish = (from, to, dt) => {
+    app.chem.extinguish(dt); app.tutorial.learn('extinguisher');
+    if ((puffT -= dt) <= 0) { puffT = 0.028; tmp2.subVectors(to, from); const d = tmp2.length() || 1, v = Math.max(5, d * 3.4) / d; jet.dir.x = tmp2.x * v; jet.dir.y = tmp2.y * v; jet.dir.z = tmp2.z * v; app.particles.emit('powder', from, jet); }
+    if ((cloudT -= dt) <= 0) { cloudT = 0.12; app.particles.emit('powdercloud', to, { count: 2, radius: 0.8 }); app.buzz(8); }
+  };
   let scrubT = 0, soapHint = -9;
   app.onScrub = (got, pos) => {
     if (ctx.time < scrubT) return; scrubT = ctx.time + 0.16;
@@ -296,7 +303,7 @@ async function boot() {
     liqArg.pan = washArg.pan = app.pan; liqArg.chem = washArg.chem = app.chem;
     if (!paused || !started) { app.wash.update(view, washArg); app.liquids.update(view, liqArg); app.particles.update(view); }
     app.kitchen.update(Math.min(real, STEP)); app.bowl.update(Math.min(real, STEP));
-    audioArg.fridge = app.view === 'fridge' ? 1 : 0; audioArg.lift = app.kitchen.liftSpeed; audioArg.grind = app.view === 'sink' ? dsp.rpm : dsp.rpm * 0.3; audioArg.crunch = dsp.crunch; audioArg.scraping = app.gestures.scraping; audioArg.chem = app.chem; audioArg.flame = state.flame; audioArg.faucet = state.faucet; audioArg.scrubbing = app.gestures.scrubbing; audioArg.pouring = app.gestures.pouring; app.audio.update(real, audioArg);
+    audioArg.fridge = app.view === 'fridge' ? 1 : 0; audioArg.lift = app.kitchen.liftSpeed; audioArg.grind = app.view === 'sink' ? dsp.rpm : dsp.rpm * 0.3; audioArg.crunch = dsp.crunch; audioArg.scraping = app.gestures.scraping; audioArg.chem = app.chem; audioArg.flame = state.flame; audioArg.faucet = state.faucet; audioArg.scrubbing = app.gestures.scrubbing; audioArg.pouring = app.gestures.pouring; audioArg.extinguish = app.gestures.extinguishing; app.kitchen.setAlarm(app.chem.fire); app.audio.update(real, audioArg);
     if (shake > 0.01) { shake *= Math.exp(-5 * real); const a = shake * 9; canvas.style.transform = `translate(${((Math.random() - 0.5) * a).toFixed(1)}px,${((Math.random() - 0.5) * a).toFixed(1)}px) scale(${(1 + shake * 0.02).toFixed(4)})`; } else if (shake) { shake = 0; canvas.style.transform = ''; }
     stage.render(Math.min(real, STEP)); app.ui.update(real);
   }

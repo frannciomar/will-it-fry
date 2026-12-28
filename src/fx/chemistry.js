@@ -3,15 +3,15 @@ import { shared, foodItems, clamp } from './shared.js';
 const AMB = 22, BOIL = 100, SMOKE = 230, AUTO = 300;
 export function createChemistry(ctx){
   const S = shared(ctx), ev = ctx.events, P = new ctx.THREE.Vector3();
-  let pending = 0, moist = 0, burstT = 0, smokeT = 0, steamT = 0, fuel = 0, smothered = false, wasFire = false, lid = false, hot = 0, sinkArmed = true;
+  let pending = 0, moist = 0, burstT = 0, smokeT = 0, steamT = 0, fuel = 0, smothered = false, wasFire = false, lid = false, hot = 0, sinkArmed = true, suppress = 0;
   const at = extra => { extra.pos = P.clone(); extra.temp = chem.temp; extra.oil = chem.oil; return extra; };
 
   function setFire(q){
-    if (q <= 0) return;
+    if (q <= 0 || suppress > 0) return;                        // coberto de pó não reacende na hora
     chem.fire = Math.max(chem.fire, clamp(q));
     if (!wasFire){ wasFire = true; smothered = false; ev.emit('chem:fire', at({ power: chem.fire })); }
   }
-  function putOut(by){ chem.fire = 0; fuel = 0; if (wasFire){ wasFire = false; ev.emit('chem:fireOut', at({ bySmother: by })); } }
+  function putOut(by, ext){ chem.fire = 0; fuel = 0; if (wasFire){ wasFire = false; ev.emit('chem:fireOut', at({ bySmother: by, ext: !!ext })); } }
 
   // Água encontrou óleo quente: vira vapor de uma vez (1700x o volume) e arremessa o óleo.
   function burst(w){
@@ -38,8 +38,13 @@ export function createChemistry(ctx){
       else if (chem.oil > .03 && chem.temp > 170 && Math.random() < q * 60) S.particles && S.particles.emit('splatter', pos || P, { count: 2, power: .25 });
     },
     ignite(q = .5){ if (chem.oil < .02) fuel = Math.max(fuel, q * 3); setFire(q); },
+    // Extintor de pó: abafa a chama, esfria o óleo e impede a reignição por um instante.
+    extinguish(dt){
+      suppress = 5; fuel = 0; chem.temp = Math.max(AMB, chem.temp - dt * 90);
+      if (chem.fire > 0){ chem.fire -= dt * .75; if (chem.fire <= .03) putOut(false, true); }
+    },
     discardLiquids(){ chem.oil = chem.water = pending = moist = 0; if (chem.fire > 0) putOut(false); },
-    reset(){ chem.discardLiquids(); chem.temp = AMB; hot = 0; chem.sizzle = 0; },
+    reset(){ suppress = 0; chem.discardLiquids(); chem.temp = AMB; hot = 0; chem.sizzle = 0; },
     update(dt, a = {}){
       const pan = a.pan, def = (pan && pan.def) || { heat: 1, hold: .5 }, flame = a.onStove === false ? 0 : clamp(a.flame || 0);
       if (pan){ S.pan = pan; pan.group.getWorldPosition(P); }
@@ -59,7 +64,7 @@ export function createChemistry(ctx){
       } else { sinkArmed = true; hot = 0; }
 
       // Água + óleo quente
-      burstT -= dt;
+      burstT -= dt; suppress = Math.max(0, suppress - dt);
       if (chem.water > .002 && chem.oil > .03 && T > 160){
         chem.temp = T; const need = Math.min(.05, chem.water * .8);
         if (burstT <= 0 && (pending >= need || chem.water > .004)){ burst(Math.min(chem.water, .24)); pending = 0; }
@@ -79,7 +84,7 @@ export function createChemistry(ctx){
       if (chem.fire > 0){
         const have = Math.max(clamp(chem.oil / .18), clamp(fuel));
         if (lid){ chem.fire -= dt * 1.1; smothered = true; }
-        else { smothered = false; const tgt = have * (.55 + .45 * clamp(chem.oil / .5)); chem.fire += (tgt - chem.fire) * (1 - Math.exp(-dt * (tgt > chem.fire ? .7 : .9))); }
+        else if (suppress < 4.85){ smothered = false; const tgt = have * (.55 + .45 * clamp(chem.oil / .5)); chem.fire += (tgt - chem.fire) * (1 - Math.exp(-dt * (tgt > chem.fire ? .7 : .9))); }
         if (chem.fire > .4 && chem.water > .02 && chem.oil < .03){ chem.fire -= dt * chem.water * 6; }
         chem.oil = Math.max(0, chem.oil - dt * .016 * chem.fire); fuel = Math.max(0, fuel - dt * .3);
         if (chem.fire <= .03 || have <= .01) putOut(smothered);

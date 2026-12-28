@@ -11,6 +11,8 @@ const T = {
   spark:     { c: 9, n: 1, life: .7,  s0: .07, s1: .02,  g: -14,  drag: .4,  turb: 0,   a: 1,   add: 1,  k0: [6,3.6,1.3],   k1: [4,.9,.12],  st: .06, spin: 0, ero: 0, n0: 14, sp: 5, up: 4 },
   splatter:  { c: 8, n: 1, life: 1.5, s0: .085,s1: .065, g: -26,  drag: .15, turb: 0,   a: .92, add: 0,  k0: [.95,.6,.13],  k1: [.8,.45,.08], st: .022, spin: 0, ero: 0, n0: 14, sp: 3, up: 6.5, land: 1 },
   bubble:    { c: 11,n: 1, life: 2.4, s0: .08, s1: .17,  g: .55,  drag: 1.4, turb: 1.4, a: .85, add: 0,  k0: [.95,.98,1],   k1: [.95,.98,1], st: 0, spin: .2, ero: 0, n0: 5, sp: .6, up: .8 },
+  powder:    { c: 0, n: 4, life: .55, s0: .08, s1: .55,  g: -1.2, drag: 2.4, turb: .8,  a: .85, add: 0,  k0: [1.25,1.25,1.22], k1: [1,1,.98], st: 0, spin: 1.2, ero: .5, n0: 3, sp: .4, up: 0 },
+  powdercloud:{ c: 0, n: 4, life: 1.5, s0: .25, s1: 1.15, g: .35, drag: 1.6, turb: 1.2, a: .42, add: 0,  k0: [1.05,1.05,1.02], k1: [.82,.82,.82], st: 0, spin: .5, ero: .55, n0: 2, sp: .8, up: .5 },
   fire:      { c: 4, n: 4, life: .75, s0: .5,  s1: 1.5,  g: 4.5,  drag: 1.8, turb: 2.2, a: .72, add: .4, k0: [1.7,.62,.1], k1: [.42,.045,.008], st: 0, spin: 1.6, ero: .8, n0: 10, sp: 2, up: 3.4 },
   sparkle:   { c: 10,n: 1, life: .95, s0: .05, s1: .5,   g: 0,    drag: 2,   turb: 0,   a: 1,   add: 1,  k0: [3,2.9,2.5],   k1: [2.4,2.5,3], st: 0, spin: .9, ero: 0, n0: 6, sp: .15, up: .1, tw: 1 },
   confetti:  { c: 13,n: 1, life: 3.2, s0: .13, s1: .13,  g: -6,   drag: 1.6, turb: 3,   a: 1,   add: 0,  k0: [1,1,1],       k1: [1,1,1],     st: 0, spin: 7, ero: 0, n0: 40, sp: 5, up: 9, land: 1, flip: 1 },

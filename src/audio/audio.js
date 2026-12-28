@@ -20,7 +20,7 @@ export function createAudio(ctx){
     // elevador da geladeira: motor elétrico e corrente passando pelos dentes
     const mot = buffer(2, (d, n, sr) => { for (let i = 0; i < n; i++){ const t = i / sr * 6.28318; d[i] = .3 * Math.sin(t * 96) + .22 * Math.sin(t * 192 + Math.sin(t * 12) * .5) + .16 * Math.sin(t * 384) + .06 * Math.sin(t * 1152); } }), chn = buffer(2, (d, n, sr) => { const e = sr / 20; for (let c = 0; c * e < n; c++) for (let i = 0; i < sr * .018 && c * e + i < n; i++) d[c * e + i | 0] += (c % 2 ? .5 : .85) * Math.exp(-i / sr * 260) * (Math.sin(i / sr * 6.283 * (c % 2 ? 2500 : 1900)) + (R() - .5) * .8); });
     const cr = buffer(1.7, crackle(150, 200, 2600, .02)); 
-    loops = { grind: loop(mot, 'lowpass', 1500, .7), grit: loop(br, 'bandpass', 900, .8), crun: loop(cr, 'highpass', 160, .4), scrape: loop(N1, 'bandpass', 3300, 3.2), lift: loop(mot, 'lowpass', 900, .5), chain: loop(chn, 'bandpass', 2100, .5), hiss: loop(N1, 'bandpass', 6500, .5), fine: loop(fine, 'highpass', 1800, .4), fat: loop(fat, 'highpass', 350, .4), gas: loop(N1, 'lowpass', 480, .4), gasLow: loop(br, 'lowpass', 160, .6), roar: loop(br, 'lowpass', 420, .5), fcr: loop(fr, 'highpass', 150, .3), tap: loop(N1, 'bandpass', 2300, .45), tapLow: loop(br, 'bandpass', 520, .6), scrub: loop(N1, 'bandpass', 1700, 1.1), pour: loop(br, 'bandpass', 700, 2.2), boil: loop(br, 'bandpass', 330, 2.5), hum: loop(hum, 'lowpass', 500, .3) };
+    loops = { grind: loop(mot, 'lowpass', 1500, .7), grit: loop(br, 'bandpass', 900, .8), crun: loop(cr, 'highpass', 160, .4), scrape: loop(N1, 'bandpass', 3300, 3.2), lift: loop(mot, 'lowpass', 900, .5), chain: loop(chn, 'bandpass', 2100, .5), hiss: loop(N1, 'bandpass', 6500, .5), ext: loop(N1, 'bandpass', 2900, .35), fine: loop(fine, 'highpass', 1800, .4), fat: loop(fat, 'highpass', 350, .4), gas: loop(N1, 'lowpass', 480, .4), gasLow: loop(br, 'lowpass', 160, .6), roar: loop(br, 'lowpass', 420, .5), fcr: loop(fr, 'highpass', 150, .3), tap: loop(N1, 'bandpass', 2300, .45), tapLow: loop(br, 'bandpass', 520, .6), scrub: loop(N1, 'bandpass', 1700, 1.1), pour: loop(br, 'bandpass', 700, 2.2), boil: loop(br, 'bandpass', 330, 2.5), hum: loop(hum, 'lowpass', 500, .3) };
   }
   const T = (p, v, t = .06) => p.setTargetAtTime(v, now(), t), ok = () => ac && loops && on && ac.state === 'running';
   // --- tijolos de síntese ---
@@ -90,6 +90,7 @@ export function createAudio(ctx){
   function update(dt, a = {}){
     chemRef = a.chem || chemRef; cleanT -= dt; tick += dt; if (tick < .04) return; const e = tick; tick = 0; if (!ok()) return; tune();
     const c = a.chem || {}, s = clamp(c.sizzle || 0), T0 = c.temp || 20, fl = num(a.flame), fi = clamp(c.fire || 0), fa = num(a.faucet), sc = num(a.scrubbing), po = num(a.pouring), L = loops, fk = .8 + R() * .4;
+    T(L.ext.g, num(a.extinguish) * .42, .03);
     T(L.hiss.g, s * s * .085 + s * .02); T(L.hiss.f, 4200 + 3200 * clamp((T0 - 100) / 200)); T(L.fine.g, s * .75); T(L.fat.g, s * .6 * fk);
     T(L.gas.g, fl * .035); T(L.gasLow.g, fl * .22); T(L.roar.g, fi * 1.1 * fk, .09); T(L.roar.f, 260 + fi * 380 * fk); T(L.fcr.g, fi * .8);
     T(L.tap.g, fa * .11); T(L.tapLow.g, fa * .4); T(L.boil.g, c.water > .02 && T0 > 95 && !(c.oil > .03) ? .5 * fk : 0); T(L.hum.g, num(a.fridge) * .1, .25);
